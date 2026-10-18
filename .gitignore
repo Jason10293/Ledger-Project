@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+
+# Local SQLite databases and their WAL/shared-memory files
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
