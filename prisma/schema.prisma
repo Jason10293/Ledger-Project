@@ -7,10 +7,50 @@ datasource db {
   provider = "sqlite"
 }
 
-model Example {
-  id        Int      @id @default(autoincrement())
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
+model Account {
+  account_id   String      @id @default(uuid())
+  account_code String // Human readable account number "1000 - Cash"
+  name         String // Name of the account ()
+  type         AccountType
+  currency     String
+  created_at   DateTime    @default(now())
+}
 
-  @@map("examples")
+model Transaction {
+  transaction_id String            @id @default(uuid())
+  description    String?
+  status         TransactionStatus
+  created_at     DateTime          @default(now()) @map("created_at")
+
+  postings Postings[]
+}
+
+model Postings {
+  posting_id    String           @id @default(uuid())
+  transactionId String           @map("transaction_id")
+  amountCents   BigInt           @map("amount_cents")
+  direction     PostingDirection
+  transaction   Transaction      @relation(fields: [transactionId], references: [transaction_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([transactionId])
+  @@map("postings")
+}
+
+enum PostingDirection {
+  DEBIT
+  CREDIT
+}
+
+enum AccountType {
+  DEBIT
+  CREDIT
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum TransactionStatus {
+  Pending
+  Posted
+  Voided
 }
