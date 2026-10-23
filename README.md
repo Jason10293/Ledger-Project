@@ -1,7 +1,7 @@
 # Ledger Project
 
-This repository currently contains the SQLite infrastructure for a Node.js and
-TypeScript backend.
+This repository contains a Node.js and TypeScript backend using Prisma ORM with
+SQLite.
 
 ## Database setup
 
@@ -12,10 +12,11 @@ npm install
 ```
 
 Copy `.env.example` to `.env` if you want to override the default database
-location, then apply all pending SQL migrations:
+location, then apply pending Prisma migrations and generate the client:
 
 ```sh
-npm run migrate
+npm run db:migrate
+npm run db:generate
 ```
 
 The default local database is stored at `data/app.db`. SQLite may also create
@@ -35,14 +36,13 @@ npm run build
 npm start
 ```
 
-Other modules can use the shared, lazily opened connection like this:
+Other modules can use the shared Prisma client like this:
 
 ```ts
-import { getDatabase } from "./db/connection.js";
+import { prisma } from "./db/prisma.js";
 
-const database = getDatabase();
-const rows = database.prepare("SELECT * FROM examples").all();
+const rows = await prisma.example.findMany();
 ```
 
-The connection module creates the database directory, enables foreign keys and
-WAL mode, and closes the shared connection when the process exits.
+Edit `prisma/schema.prisma` to change the data model, then create a development
+migration with `npm run db:migrate -- --name <migration-name>`.

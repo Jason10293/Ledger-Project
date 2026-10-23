@@ -1,51 +1,45 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
-import type Database from "better-sqlite3";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { openDatabase } from "../src/db/connection.js";
-import { runMigrations } from "../src/db/migrate.js";
+import { PrismaClient } from "../src/generated/prisma/client.js";
 
-describe("SQLite database", () => {
-  let database: Database.Database | undefined;
+describe("Prisma SQLite database", () => {
+  let prisma: PrismaClient | undefined;
   let temporaryDirectory: string | undefined;
 
-  afterEach(() => {
-    database?.close();
+  afterEach(async () => {
+    await prisma?.$disconnect();
     if (temporaryDirectory) {
       rmSync(temporaryDirectory, { recursive: true, force: true });
     }
   });
 
-  it("runs each migration once and stores an example record", () => {
+  it("stores and retrieves an example record", async () => {
     temporaryDirectory = mkdtempSync(join(tmpdir(), "ledger-database-"));
-    database = openDatabase(join(temporaryDirectory, "nested", "test.db"));
+    const databasePath = join(temporaryDirectory, "test.db");
+    const adapter = new PrismaBetterSqlite3({ url: `file:${databasePath}` });
+    prisma = new PrismaClient({ adapter });
 
-    const migrationsDirectory = resolve(process.cwd(), "migrations");
-    expect(runMigrations(database, migrationsDirectory)).toEqual([
-      "001_create_examples.sql",
-    ]);
-    expect(runMigrations(database, migrationsDirectory)).toEqual([]);
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE examples (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
 
-    const result = database
-      .prepare("INSERT INTO examples (name) VALUES (?)")
-      .run("Example record");
-    const record = database
-      .prepare("SELECT id, name, created_at FROM examples WHERE id = ?")
-      .get(result.lastInsertRowid) as {
-      id: number;
-      name: string;
-      created_at: string;
-    };
+    const created = await prisma.example.create({
+      data: { name: "Example record" },
+    });
+    const record = await prisma.example.findUniqueOrThrow({
+      where: { id: created.id },
+    });
 
     expect(record.name).toBe("Example record");
-    expect(record.created_at).toBeTruthy();
-    expect(
-      database
-        .prepare("SELECT COUNT(*) AS count FROM schema_migrations")
-        .get(),
-    ).toEqual({ count: 1 });
+    expect(record.createdAt).toBeInstanceOf(Date);
   });
 });
