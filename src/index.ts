@@ -1,8 +1,8 @@
-import { prisma } from "./db/prisma.js";
+import { db } from "./prisma/db.js";
 import type { Transaction, Entry } from "./types.js";
 import { entryDirection, testTransaction } from "./types.js";
 
-console.log("Prisma client ready");
+console.log("Prisma ORM ready");
 
 function postTransaction(input: Transaction) {
   let totalDebits: bigint = 0n;
@@ -20,11 +20,11 @@ function postTransaction(input: Transaction) {
 postTransaction(testTransaction);
 
 process.once("SIGINT", async () => {
-  await prisma.$disconnect();
+  await db.close();
   process.exit(130);
 });
 
 process.once("SIGTERM", async () => {
-  await prisma.$disconnect();
+  await db.close();
   process.exit(143);
 });

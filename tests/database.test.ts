@@ -1,45 +1,58 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import sqlite from "@prisma/orm-sqlite/runtime";
+import type { SqliteClient } from "@prisma/orm-sqlite/runtime";
+import { contractFromJson } from "@prisma/orm-sqlite/static";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import type { Contract } from "../src/prisma/contract.d.js";
+import contractJson from "../src/prisma/contract.json" with { type: "json" };
+
+const contract = contractFromJson<Contract>(contractJson);
 
 describe("Prisma SQLite database", () => {
-  let prisma: PrismaClient | undefined;
+  let db: SqliteClient<Contract> | undefined;
   let temporaryDirectory: string | undefined;
 
   afterEach(async () => {
-    await prisma?.$disconnect();
+    await db?.close();
     if (temporaryDirectory) {
       rmSync(temporaryDirectory, { recursive: true, force: true });
     }
   });
 
-  it("stores and retrieves an example record", async () => {
+  it("stores and retrieves an account", async () => {
     temporaryDirectory = mkdtempSync(join(tmpdir(), "ledger-database-"));
     const databasePath = join(temporaryDirectory, "test.db");
-    const adapter = new PrismaBetterSqlite3({ url: `file:${databasePath}` });
-    prisma = new PrismaClient({ adapter });
-
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE examples (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    const database = new DatabaseSync(databasePath);
+    database.exec(`
+      CREATE TABLE "Account" (
+        "account_id" TEXT NOT NULL PRIMARY KEY,
+        "account_code" TEXT NOT NULL,
+        "name" TEXT NOT NULL,
+        "type" TEXT NOT NULL,
+        "currency" TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       )
     `);
+    database.close();
 
-    const created = await prisma.example.create({
-      data: { name: "Example record" },
-    });
-    const record = await prisma.example.findUniqueOrThrow({
-      where: { id: created.id },
-    });
+    db = sqlite({ contract, path: databasePath });
 
-    expect(record.name).toBe("Example record");
-    expect(record.createdAt).toBeInstanceOf(Date);
+    const created = await db.orm.Account.create({
+      account_code: "1000",
+      name: "Cash",
+      type: "DEBIT",
+      currency: "CAD",
+    });
+    const record = await db.orm.Account.where({
+      account_id: created.account_id,
+    }).firstOrThrow();
+
+    expect(record.name).toBe("Cash");
+    expect(record.created_at).toBeInstanceOf(Date);
   });
 });

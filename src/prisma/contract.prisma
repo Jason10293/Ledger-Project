@@ -1,23 +1,16 @@
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
-
-datasource db {
-  provider = "sqlite"
-}
+// use prisma-8
 
 model Account {
-  account_id   String      @id @default(uuid())
-  account_code String // Human readable account number "1000 - Cash"
-  name         String // Name of the account ()
+  account_id   String      @id @onCreate(uuid())
+  account_code String
+  name         String
   type         AccountType
   currency     String
   created_at   DateTime    @default(now())
 }
 
 model Transaction {
-  transaction_id String            @id @default(uuid())
+  transaction_id String            @id @onCreate(uuid())
   description    String?
   status         TransactionStatus
   created_at     DateTime          @default(now()) @map("created_at")
@@ -26,7 +19,7 @@ model Transaction {
 }
 
 model Postings {
-  posting_id    String           @id @default(uuid())
+  posting_id    String           @id @onCreate(uuid())
   transactionId String           @map("transaction_id")
   amountCents   BigInt           @map("amount_cents")
   direction     PostingDirection

@@ -1,7 +1,11 @@
 # Ledger Project
 
-This repository contains a Node.js and TypeScript backend using Prisma ORM with
-SQLite.
+This repository contains a Node.js and TypeScript backend using Prisma ORM 8
+with SQLite.
+
+Prisma 8 is currently a release candidate, and its SQLite package is
+experimental. This project pins both Prisma packages to exact release-candidate
+versions so a future prerelease cannot change the API during installation.
 
 ## Database setup
 
@@ -12,16 +16,17 @@ npm install
 ```
 
 Copy `.env.example` to `.env` if you want to override the default database
-location, then apply pending Prisma migrations and generate the client:
+location, then emit the contract and update a development database:
 
 ```sh
-npm run db:migrate
-npm run db:generate
+npm run db:emit
+npm run db:update
 ```
 
 The default local database is stored at `data/app.db`. SQLite may also create
 `data/app.db-wal` and `data/app.db-shm` while the application is running. Set
-`DATABASE_PATH` to another path when needed.
+`DATABASE_PATH` to another path when needed. The runtime also accepts the old
+`DATABASE_URL=file:...` setting during migration from Prisma 7.
 
 Start the application in development mode:
 
@@ -36,13 +41,23 @@ npm run build
 npm start
 ```
 
-Other modules can use the shared Prisma client like this:
+Other modules can use the shared Prisma runtime like this:
 
 ```ts
-import { prisma } from "./db/prisma.js";
+import { db } from "./prisma/db.js";
 
-const rows = await prisma.example.findMany();
+const accounts = await db.orm.Account.all();
 ```
 
-Edit `prisma/schema.prisma` to change the data model, then create a development
-migration with `npm run db:migrate -- --name <migration-name>`.
+The Prisma 8 source of truth is `src/prisma/contract.prisma`. After editing it,
+create a migration package and then apply pending packages:
+
+```sh
+npm run db:migrate -- --name <migration-name>
+npm run db:deploy
+```
+
+Use `npm run db:verify` to check that the live schema and Prisma 8 contract
+marker agree. The old Prisma 7 SQL migration history remains under
+`prisma/migrations/` as an archive; new Prisma 8 migration state lives under
+`migrations/`.
