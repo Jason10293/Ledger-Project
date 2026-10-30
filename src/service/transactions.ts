@@ -25,21 +25,26 @@ async function postTransaction(transaction: Transaction) {
   if (debit != credit) {
     return Error("Debits does not equal credits");
   }
-  const createdTransaction = await db.orm.Transaction.create({
-    description: transaction.description,
-    status: "Posted",
-  });
-
-  for (const posting of transaction.postings) {
-    await db.orm.Postings.create({
-      transactionId: createdTransaction.transaction_id,
-      amountCents: posting.amountCents,
-      direction:
-        posting.direction === entryDirection.Debit ? "DEBIT" : "CREDIT",
+  return db.transaction(async (tx) => {
+    const createdTransaction = await tx.orm.Transaction.create({
+      description: transaction.description,
+      status: "Posted",
     });
-  }
 
-  return createdTransaction;
+    const postings = [];
+
+    for (const posting of transaction.postings) {
+      const createdPosting = await tx.orm.Postings.create({
+        transactionId: createdTransaction.transaction_id,
+        amountCents: posting.amountCents,
+        direction:
+          posting.direction === entryDirection.Debit ? "DEBIT" : "CREDIT",
+      });
+      postings.push(createdPosting);
+    }
+
+    return { transaction, postings };
+  });
 }
 
 await postTransaction(testTransaction);
