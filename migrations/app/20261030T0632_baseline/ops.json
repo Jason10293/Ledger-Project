@@ -1,0 +1,214 @@
+[
+  {
+    "id": "table.Account",
+    "label": "Create table Account",
+    "summary": "Creates table Account with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "schema": "main",
+        "objectType": "table",
+        "name": "Account"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Account\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "Account"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Account\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Account\"",
+        "sql": "CREATE TABLE \"Account\" (\n  \"account_code\" TEXT NOT NULL,\n  \"account_id\" TEXT NOT NULL,\n  \"created_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"currency\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL,\n  \"type\" TEXT NOT NULL,\n  PRIMARY KEY (\"account_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Account\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "Account"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Account\""
+        }
+      },
+      {
+        "description": "verify table \"Account\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Account')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('Account') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('account_code', 'text', 1, 0), ('account_id', 'text', 1, 1), ('created_at', 'text', 1, 0), ('currency', 'text', 1, 0), ('name', 'text', 1, 0), ('type', 'text', 1, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.Transaction",
+    "label": "Create table Transaction",
+    "summary": "Creates table Transaction with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "schema": "main",
+        "objectType": "table",
+        "name": "Transaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Transaction\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "Transaction"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Transaction\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Transaction\"",
+        "sql": "CREATE TABLE \"Transaction\" (\n  \"created_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"description\" TEXT,\n  \"status\" TEXT NOT NULL,\n  \"transaction_id\" TEXT NOT NULL,\n  PRIMARY KEY (\"transaction_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Transaction\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "Transaction"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Transaction\""
+        }
+      },
+      {
+        "description": "verify table \"Transaction\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Transaction')) = 4 AND (SELECT COUNT(*) FROM pragma_table_info('Transaction') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('created_at', 'text', 1, 0), ('description', 'text', 0, 0), ('status', 'text', 1, 0), ('transaction_id', 'text', 1, 1))) = 4"
+      }
+    ]
+  },
+  {
+    "id": "table.postings",
+    "label": "Create table postings",
+    "summary": "Creates table postings with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "schema": "main",
+        "objectType": "table",
+        "name": "postings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"postings\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "postings"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"postings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"postings\"",
+        "sql": "CREATE TABLE \"postings\" (\n  \"amount_cents\" INTEGER NOT NULL,\n  \"direction\" TEXT NOT NULL,\n  \"posting_id\" TEXT NOT NULL,\n  \"transaction_id\" TEXT NOT NULL,\n  PRIMARY KEY (\"posting_id\"),\n  FOREIGN KEY (\"transaction_id\") REFERENCES \"Transaction\" (\"transaction_id\") ON DELETE RESTRICT ON UPDATE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"postings\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "postings"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"postings\""
+        }
+      },
+      {
+        "description": "verify table \"postings\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('postings')) = 4 AND (SELECT COUNT(*) FROM pragma_table_info('postings') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('amount_cents', 'integer', 1, 0), ('direction', 'text', 1, 0), ('posting_id', 'text', 1, 1), ('transaction_id', 'text', 1, 0))) = 4"
+      }
+    ]
+  },
+  {
+    "id": "index.postings.postings_transaction_id_idx_d55c89e2",
+    "label": "Create index postings_transaction_id_idx_d55c89e2 on postings",
+    "summary": "Creates index postings_transaction_id_idx_d55c89e2 on postings",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "schema": "main",
+        "objectType": "index",
+        "name": "postings_transaction_id_idx_d55c89e2",
+        "table": "postings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"postings_transaction_id_idx_d55c89e2\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "index",
+          "postings_transaction_id_idx_d55c89e2"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"postings_transaction_id_idx_d55c89e2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"postings_transaction_id_idx_d55c89e2\"",
+        "sql": "CREATE INDEX \"postings_transaction_id_idx_d55c89e2\" ON \"postings\" (\"transaction_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"postings_transaction_id_idx_d55c89e2\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "index",
+          "postings_transaction_id_idx_d55c89e2"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"postings_transaction_id_idx_d55c89e2\""
+        }
+      },
+      {
+        "description": "verify index \"postings_transaction_id_idx_d55c89e2\" on \"postings\" covers (transaction_id)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('postings') WHERE name = 'postings_transaction_id_idx_d55c89e2' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM pragma_index_info('postings_transaction_id_idx_d55c89e2')) = 1 AND (SELECT COUNT(*) FROM pragma_index_info('postings_transaction_id_idx_d55c89e2') WHERE (seqno, name) IN (VALUES (0, 'transaction_id'))) = 1"
+      }
+    ]
+  }
+]

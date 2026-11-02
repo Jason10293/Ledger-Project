@@ -63,16 +63,16 @@
             "codecId": "sqlite/text@1",
             "members": [
               {
-                "name": "Pending",
-                "value": "Pending"
+                "name": "PENDING",
+                "value": "PENDING"
               },
               {
-                "name": "Posted",
-                "value": "Posted"
+                "name": "POSTED",
+                "value": "POSTED"
               },
               {
-                "name": "Voided",
-                "value": "Voided"
+                "name": "VOIDED",
+                "value": "VOIDED"
               }
             ]
           }
@@ -129,7 +129,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "postings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "account_id"
+                  ],
+                  "targetFields": [
+                    "accountId"
+                  ]
+                },
+                "to": {
+                  "model": "Postings",
+                  "namespace": "__unbound__"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "account_code": {
@@ -157,6 +173,13 @@
           },
           "Postings": {
             "fields": {
+              "accountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
               "amountCents": {
                 "nullable": false,
                 "type": {
@@ -193,6 +216,22 @@
               }
             },
             "relations": {
+              "account": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "accountId"
+                  ],
+                  "targetFields": [
+                    "account_id"
+                  ]
+                },
+                "to": {
+                  "model": "Account",
+                  "namespace": "__unbound__"
+                }
+              },
               "transaction": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -212,6 +251,9 @@
             },
             "storage": {
               "fields": {
+                "accountId": {
+                  "column": "account_id"
+                },
                 "amountCents": {
                   "column": "amount_cents"
                 },
@@ -407,6 +449,11 @@
             },
             "postings": {
               "columns": {
+                "account_id": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": false
+                },
                 "amount_cents": {
                   "codecId": "sqlite/bigint@1",
                   "dataType": "sqlite/integer",
@@ -437,6 +484,25 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "postings_account_id_idx_3b48271c"
+                  },
+                  "source": {
+                    "columns": [
+                      "account_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "postings"
+                  },
+                  "target": {
+                    "columns": [
+                      "account_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "Account"
+                  }
+                },
+                {
+                  "index": {
                     "name": "postings_transaction_id_idx_d55c89e2"
                   },
                   "onDelete": "restrict",
@@ -458,6 +524,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "account_id"
+                  ],
+                  "name": "postings_account_id_idx_3b48271c",
+                  "prefix": "postings_account_id_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "transaction_id"
@@ -496,9 +570,9 @@
             "TransactionStatus": {
               "kind": "valueSet",
               "values": [
-                "Pending",
-                "Posted",
-                "Voided"
+                "PENDING",
+                "POSTED",
+                "VOIDED"
               ]
             }
           }
@@ -506,7 +580,7 @@
         "id": "__unbound__"
       }
     },
-    "storageHash": "137f984a274d8fb871ecc348c5d83fed934ccfef94f07cf9a78255ad7566519b"
+    "storageHash": "152125d57d1f40791512f3bee2731ba5d1036e0528fcb61ba0daabd2d487f1a3"
   },
   "execution": {
     "executionHash": "640007a6f4e8777192be7431a006356de999801e528473151e71b388ebef34b9",

@@ -19,7 +19,7 @@ import type {
 } from '@prisma/orm-sqlite/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'137f984a274d8fb871ecc348c5d83fed934ccfef94f07cf9a78255ad7566519b'>;
+  StorageHashBase<'152125d57d1f40791512f3bee2731ba5d1036e0528fcb61ba0daabd2d487f1a3'>;
 export type ExecutionHash =
   ExecutionHashBase<'640007a6f4e8777192be7431a006356de999801e528473151e71b388ebef34b9'>;
 export type ProfileHash =
@@ -151,8 +151,8 @@ type FieldTypeOverrides = {
       };
       readonly Transaction: {
         readonly status: {
-          readonly output: 'Pending' | 'Posted' | 'Voided';
-          readonly input: 'Pending' | 'Posted' | 'Voided';
+          readonly output: 'PENDING' | 'POSTED' | 'VOIDED';
+          readonly input: 'PENDING' | 'POSTED' | 'VOIDED';
         };
       };
     };
@@ -188,8 +188,8 @@ type ColumnTypeOverrides = {
     };
     readonly Transaction: {
       readonly status: {
-        readonly output: 'Pending' | 'Posted' | 'Voided';
-        readonly input: 'Pending' | 'Posted' | 'Voided';
+        readonly output: 'PENDING' | 'POSTED' | 'VOIDED';
+        readonly input: 'PENDING' | 'POSTED' | 'VOIDED';
       };
     };
   };
@@ -217,15 +217,18 @@ export namespace Models {
     currency: FieldOutputTypes['__unbound__']['Account']['currency'];
     name: FieldOutputTypes['__unbound__']['Account']['name'];
     type: FieldOutputTypes['__unbound__']['Account']['type'];
-    readonly [RelationKeys]?: never;
+    postings: Postings[];
+    readonly [RelationKeys]?: 'postings';
   };
   export type Postings = {
+    accountId: FieldOutputTypes['__unbound__']['Postings']['accountId'];
     amountCents: FieldOutputTypes['__unbound__']['Postings']['amountCents'];
     direction: FieldOutputTypes['__unbound__']['Postings']['direction'];
     posting_id: FieldOutputTypes['__unbound__']['Postings']['posting_id'];
     transactionId: FieldOutputTypes['__unbound__']['Postings']['transactionId'];
+    account: Account;
     transaction: Transaction;
-    readonly [RelationKeys]?: 'transaction';
+    readonly [RelationKeys]?: 'account' | 'transaction';
   };
   export type Transaction = {
     created_at: FieldOutputTypes['__unbound__']['Transaction']['created_at'];
@@ -308,6 +311,12 @@ type ContractBase = Omit<
             };
             readonly postings: {
               columns: {
+                readonly account_id: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly amount_cents: {
                   readonly dataType: 'sqlite/integer';
                   readonly codecId: 'sqlite/bigint@1';
@@ -337,6 +346,12 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'postings_account_id_idx_3b48271c';
+                  readonly prefix: 'postings_account_id_idx';
+                  readonly columns: readonly ['account_id'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'postings_transaction_id_idx_d55c89e2';
                   readonly prefix: 'postings_transaction_id_idx';
                   readonly columns: readonly ['transaction_id'];
@@ -344,6 +359,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'postings';
+                    readonly columns: readonly ['account_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Account';
+                    readonly columns: readonly ['account_id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: '__unbound__' & NamespaceId;
@@ -403,7 +430,7 @@ type ContractBase = Omit<
             };
             readonly TransactionStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['Pending', 'Posted', 'Voided'];
+              readonly values: readonly ['PENDING', 'POSTED', 'VOIDED'];
             };
           };
         };
@@ -460,7 +487,19 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly postings: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Postings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['account_id'];
+                  readonly targetFields: readonly ['accountId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'Account';
               readonly namespaceId: '__unbound__';
@@ -476,6 +515,10 @@ type ContractBase = Omit<
           };
           readonly Postings: {
             readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
               readonly amountCents: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/bigint@1' };
@@ -494,6 +537,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Account';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['accountId'];
+                  readonly targetFields: readonly ['account_id'];
+                };
+              };
               readonly transaction: {
                 readonly to: {
                   readonly namespace: '__unbound__' & NamespaceId;
@@ -511,6 +566,7 @@ type ContractBase = Omit<
               readonly table: 'postings';
               readonly namespaceId: '__unbound__';
               readonly fields: {
+                readonly accountId: { readonly column: 'account_id' };
                 readonly amountCents: { readonly column: 'amount_cents' };
                 readonly direction: { readonly column: 'direction' };
                 readonly posting_id: { readonly column: 'posting_id' };
@@ -583,9 +639,9 @@ type ContractBase = Omit<
           readonly TransactionStatus: {
             readonly codecId: 'sqlite/text@1';
             readonly members: readonly [
-              { readonly name: 'Pending'; readonly value: 'Pending' },
-              { readonly name: 'Posted'; readonly value: 'Posted' },
-              { readonly name: 'Voided'; readonly value: 'Voided' },
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'POSTED'; readonly value: 'POSTED' },
+              { readonly name: 'VOIDED'; readonly value: 'VOIDED' },
             ];
           };
         };
@@ -602,9 +658,9 @@ type ContractBase = Omit<
             { readonly name: 'CREDIT'; readonly value: 'CREDIT' },
           ];
           readonly TransactionStatus: readonly [
-            { readonly name: 'Pending'; readonly value: 'Pending' },
-            { readonly name: 'Posted'; readonly value: 'Posted' },
-            { readonly name: 'Voided'; readonly value: 'Voided' },
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'POSTED'; readonly value: 'POSTED' },
+            { readonly name: 'VOIDED'; readonly value: 'VOIDED' },
           ];
         };
       };

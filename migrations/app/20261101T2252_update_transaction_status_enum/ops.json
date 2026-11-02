@@ -1,0 +1,125 @@
+[
+  {
+    "id": "recreateTable.postings",
+    "label": "Recreate table postings",
+    "summary": "Recreates table postings to apply schema changes: database/postings/column:account_id; database/postings/foreign-key:account_id->.Account(account_id)",
+    "operationClass": "widening",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "schema": "main",
+        "objectType": "table",
+        "name": "postings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"postings\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "postings"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"postings\""
+        }
+      },
+      {
+        "description": "ensure temp table \"_prisma_new_postings\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "_prisma_new_postings"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "temp table \"_prisma_new_postings\""
+        }
+      },
+      {
+        "description": "ensure table \"postings\" has exactly the columns the rebuild copies or leaves out (amount_cents, direction, posting_id, transaction_id)",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('postings')) = 4 AND (SELECT COUNT(*) FROM pragma_table_info('postings') WHERE name IN ('amount_cents', 'direction', 'posting_id', 'transaction_id')) = 4"
+      }
+    ],
+    "execute": [
+      {
+        "description": "create new table \"_prisma_new_postings\" with desired schema",
+        "sql": "CREATE TABLE \"_prisma_new_postings\" (\n  \"account_id\" TEXT NOT NULL,\n  \"amount_cents\" INTEGER NOT NULL,\n  \"direction\" TEXT NOT NULL,\n  \"posting_id\" TEXT NOT NULL,\n  \"transaction_id\" TEXT NOT NULL,\n  PRIMARY KEY (\"posting_id\"),\n  FOREIGN KEY (\"account_id\") REFERENCES \"Account\" (\"account_id\"),\n  FOREIGN KEY (\"transaction_id\") REFERENCES \"Transaction\" (\"transaction_id\") ON DELETE RESTRICT ON UPDATE CASCADE\n)"
+      },
+      {
+        "description": "copy data from \"postings\" to \"_prisma_new_postings\"",
+        "sql": "INSERT INTO \"_prisma_new_postings\" (\"amount_cents\", \"direction\", \"posting_id\", \"transaction_id\") SELECT \"amount_cents\", \"direction\", \"posting_id\", \"transaction_id\" FROM \"postings\""
+      },
+      {
+        "description": "drop old table \"postings\"",
+        "sql": "DROP TABLE \"postings\""
+      },
+      {
+        "description": "rename \"_prisma_new_postings\" to \"postings\"",
+        "sql": "ALTER TABLE \"_prisma_new_postings\" RENAME TO \"postings\""
+      },
+      {
+        "description": "recreate index \"postings_account_id_idx_3b48271c\" on \"postings\"",
+        "sql": "CREATE INDEX \"postings_account_id_idx_3b48271c\" ON \"postings\" (\"account_id\")"
+      },
+      {
+        "description": "recreate index \"postings_transaction_id_idx_d55c89e2\" on \"postings\"",
+        "sql": "CREATE INDEX \"postings_transaction_id_idx_d55c89e2\" ON \"postings\" (\"transaction_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"postings\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "postings"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"postings\""
+        }
+      },
+      {
+        "description": "verify temp table \"_prisma_new_postings\" is gone",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ? AND \"name\" = ?)",
+        "params": [
+          "table",
+          "_prisma_new_postings"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "temp table \"_prisma_new_postings\""
+        }
+      },
+      {
+        "description": "verify \"postings\" is stored as the rebuilt table",
+        "sql": "SELECT (SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'postings') = 'CREATE TABLE \"postings\" (\n  \"account_id\" TEXT NOT NULL,\n  \"amount_cents\" INTEGER NOT NULL,\n  \"direction\" TEXT NOT NULL,\n  \"posting_id\" TEXT NOT NULL,\n  \"transaction_id\" TEXT NOT NULL,\n  PRIMARY KEY (\"posting_id\"),\n  FOREIGN KEY (\"account_id\") REFERENCES \"Account\" (\"account_id\"),\n  FOREIGN KEY (\"transaction_id\") REFERENCES \"Transaction\" (\"transaction_id\") ON DELETE RESTRICT ON UPDATE CASCADE\n)'"
+      },
+      {
+        "description": "verify \"account_id\" nullability on \"postings\"",
+        "sql": "SELECT COUNT(*) > 0 FROM pragma_table_info('postings') WHERE name = 'account_id' AND \"notnull\" = 1",
+        "meta": {
+          "requiredColumn": {
+            "table": "postings",
+            "column": "account_id",
+            "reason": "newField"
+          }
+        }
+      },
+      {
+        "description": "verify foreign key (account_id) → Account(account_id) on \"postings\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_foreign_key_list('postings') f WHERE f.\"table\" = 'Account' AND f.on_delete = 'NO ACTION' AND f.on_update = 'NO ACTION' GROUP BY f.id HAVING COUNT(*) = 1 AND SUM(CASE WHEN (f.\"from\", f.\"to\") IN (('account_id', 'account_id')) THEN 1 ELSE 0 END) = 1)"
+      },
+      {
+        "description": "verify foreign key (transaction_id) → Transaction(transaction_id) on \"postings\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_foreign_key_list('postings') f WHERE f.\"table\" = 'Transaction' AND f.on_delete = 'RESTRICT' AND f.on_update = 'CASCADE' GROUP BY f.id HAVING COUNT(*) = 1 AND SUM(CASE WHEN (f.\"from\", f.\"to\") IN (('transaction_id', 'transaction_id')) THEN 1 ELSE 0 END) = 1)"
+      },
+      {
+        "description": "verify \"postings\" has exactly 2 foreign keys",
+        "sql": "SELECT (SELECT COUNT(DISTINCT id) FROM pragma_foreign_key_list('postings')) = 2"
+      }
+    ]
+  }
+]
