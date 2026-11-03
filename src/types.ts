@@ -1,3 +1,4 @@
+import { db } from "../src/prisma/db.js";
 import { PostingDirection } from "./generated/prisma/browser.js";
 
 export type Posting = {
@@ -91,3 +92,7 @@ export let testTransaction: Transaction = {
     },
   ],
 };
+
+export type TransactionClient = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
