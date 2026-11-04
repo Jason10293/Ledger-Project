@@ -1,44 +1,124 @@
-import { runBaseTests } from "vitest/workers.js";
 import { db } from "../prisma/db.js";
 
 import {
   entryDirection,
   transactionStatus,
-  CreateTransactionInput,
   CreatePostingInput,
+  CreateTransactionInput,
   TransactionClient,
-  Transaction,
-  Posting,
 } from "../types.js";
-import { fail } from "node:assert";
+
 export { db };
 
 class NotFoundError extends Error {}
 class ValidationError extends Error {}
 
-function calculateDebitsCredits(transaction: CreateTransactionInput) {
-  const debit = transaction.postings.reduce((sum, curr) => {
-    return (sum +=
-      curr.direction == entryDirection.Debit ? curr.amountCents : 0n);
-  }, 0n);
+type PostingDirection = (typeof entryDirection)[keyof typeof entryDirection];
 
-  const credit = transaction.postings.reduce((sum, curr) => {
-    return (sum +=
-      curr.direction == entryDirection.Credit ? curr.amountCents : 0n);
-  }, 0n);
+async function postTransaction(transactionInput: CreateTransactionInput) {
+  validateBalancedPostings(transactionInput);
 
-  return { debit, credit };
+  return db.transaction(async (transactionClient) => {
+    const postedTransaction = await createPostedTransaction(
+      transactionClient,
+      transactionInput.description,
+    );
+
+    const createdPostings = await createTransactionPostings(
+      transactionClient,
+      transactionInput.postings,
+      postedTransaction.transaction_id,
+    );
+
+    return {
+      message: `Posted transaction ${postedTransaction.transaction_id}`,
+      createdTransaction: postedTransaction,
+      createdPostings,
+    };
+  });
 }
 
-async function getPostingsForTransaction(
-  tx: TransactionClient,
+async function reverseTransaction(transactionId: string) {
+  return db.transaction(async (transactionClient) => {
+    const originalTransaction = await getPostedTransaction(
+      transactionClient,
+      transactionId,
+    );
+    const originalPostings = await getTransactionPostings(
+      transactionClient,
+      originalTransaction.transaction_id,
+    );
+
+    const reversalTransaction = await createPostedTransaction(
+      transactionClient,
+      `Reversed Transaction ${originalTransaction.transaction_id}`,
+    );
+
+    const reversalPostings = await createTransactionPostings(
+      transactionClient,
+      originalPostings.map((posting) => ({
+        accountId: posting.accountId,
+        amountCents: posting.amountCents,
+        direction: reversePostingDirection(posting.direction),
+      })),
+      reversalTransaction.transaction_id,
+    );
+
+    return {
+      message: "Transaction was successfully committed",
+      reversedTransaction: reversalTransaction,
+      reversedPostings: reversalPostings,
+    };
+  });
+}
+
+function validateBalancedPostings(transactionInput: CreateTransactionInput) {
+  const totalDebits = transactionInput.postings.reduce(
+    (total, posting) =>
+      total +
+      (posting.direction === entryDirection.Debit ? posting.amountCents : 0n),
+    0n,
+  );
+  const totalCredits = transactionInput.postings.reduce(
+    (total, posting) =>
+      total +
+      (posting.direction === entryDirection.Credit ? posting.amountCents : 0n),
+    0n,
+  );
+
+  if (totalDebits !== totalCredits) {
+    throw new ValidationError("Debits do not equal credits");
+  }
+}
+
+async function getPostedTransaction(
+  transactionClient: TransactionClient,
   transactionId: string,
 ) {
-  const postings = await tx.orm.Postings.where((u) =>
-    u.transactionId.eq(transactionId),
+  const transaction = await transactionClient.orm.Transaction.where((fields) =>
+    fields.transaction_id.eq(transactionId),
+  ).first();
+
+  if (!transaction) {
+    throw new NotFoundError(`Transaction ${transactionId} was not found`);
+  }
+
+  if (transaction.status !== transactionStatus.Posted) {
+    throw new ValidationError(`Transaction ${transactionId} was not posted`);
+  }
+
+  return transaction;
+}
+
+async function getTransactionPostings(
+  transactionClient: TransactionClient,
+  transactionId: string,
+) {
+  const postings = await transactionClient.orm.Postings.where((fields) =>
+    fields.transactionId.eq(transactionId),
   ).all();
 
-  if (postings.length == 0) {
+  if (postings.length === 0) {
     throw new NotFoundError(
       `No postings found for transaction ${transactionId}`,
     );
@@ -47,116 +127,40 @@ async function getPostingsForTransaction(
   return postings;
 }
 
-async function postTransaction(transaction: CreateTransactionInput) {
-  const { debit, credit } = calculateDebitsCredits(transaction);
-  fail;
-  if (debit != credit) {
-    throw new ValidationError("Debits does not equal credits");
-  }
-
-  return db.transaction(async (tx) => {
-    const createdTransaction = await tx.orm.Transaction.create({
-      description: transaction.description,
-      status: transactionStatus.Posted,
-    });
-
-    const postings = [];
-
-    for (const posting of transaction.postings) {
-      const createdPosting = await tx.orm.Postings.create({
-        transactionId: createdTransaction.transaction_id,
-        accountId: posting.accountId,
-        amountCents: posting.amountCents,
-        direction: posting.direction,
-      });
-      postings.push(createdPosting);
-    }
-  });
-}
-
-type PostingDirection = (typeof entryDirection)[keyof typeof entryDirection];
-
-function invertDirection(direction: PostingDirection): PostingDirection {
-  return direction === entryDirection.Debit
-    ? entryDirection.Credit
-    : entryDirection.Debit;
-}
-
-async function getTransaction(tx: TransactionClient, transaction_id: string) {
-  const transactionToReverse = await tx.orm.Transaction.where((u) =>
-    u.transaction_id.eq(transaction_id),
-  ).first();
-
-  if (!transactionToReverse) {
-    throw new NotFoundError(`Transaction ${transaction_id} was not found`);
-  }
-
-  if (transactionToReverse.status != "POSTED") {
-    throw new ValidationError(`Transaction ${transaction_id} was not posted`);
-  }
-
-  return transactionToReverse;
-}
-
 async function createPostedTransaction(
-  tx: TransactionClient,
+  transactionClient: TransactionClient,
   description: string,
 ) {
-  const transaction = tx.orm.Transaction.create({
-    description: description,
+  return transactionClient.orm.Transaction.create({
+    description,
     status: transactionStatus.Posted,
   });
-  return transaction;
 }
 
-async function createPosting(
-  tx: TransactionClient,
-  postings: CreatePostingInput[],
+async function createTransactionPostings(
+  transactionClient: TransactionClient,
+  postingInputs: CreatePostingInput[],
   transactionId: string,
 ) {
   const createdPostings: CreatePostingInput[] = [];
 
-  for (const posting of postings) {
-    const newPosting = await tx.orm.Postings.create({
-      transactionId: transactionId,
-      accountId: posting.accountId,
-      amountCents: posting.amountCents,
-      direction: posting.direction,
+  for (const postingInput of postingInputs) {
+    const createdPosting = await transactionClient.orm.Postings.create({
+      transactionId,
+      accountId: postingInput.accountId,
+      amountCents: postingInput.amountCents,
+      direction: postingInput.direction,
     });
-    createdPostings.push(newPosting);
+    createdPostings.push(createdPosting);
   }
+
   return createdPostings;
 }
 
-async function reverseTransaction(transaction_id: string) {
-  return db.transaction(async (tx) => {
-    const originalTransaction = await getTransaction(tx, transaction_id);
-    const originalPostings = await getPostingsForTransaction(
-      tx,
-      originalTransaction.transaction_id,
-    );
-
-    const reversedTransaction = await createPostedTransaction(
-      tx,
-      `Reversed Transaction ${originalTransaction.transaction_id}`,
-    );
-
-    const reversedPostings = await createPosting(
-      tx,
-      originalPostings.map((posting) => ({
-        accountId: posting.accountId,
-        amountCents: posting.amountCents,
-        direction: invertDirection(posting.direction),
-      })),
-      reversedTransaction.transaction_id,
-    );
-
-    return {
-      message: "Transaction was successfully committed",
-      reversedTransaction,
-      reversedPostings,
-    };
-  });
+function reversePostingDirection(direction: PostingDirection): PostingDirection {
+  return direction === entryDirection.Debit
+    ? entryDirection.Credit
+    : entryDirection.Debit;
 }
 
 await reverseTransaction("ebcb209d-f47d-460e-afc6-536fde505996");
