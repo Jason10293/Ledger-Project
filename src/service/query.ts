@@ -7,6 +7,7 @@ async function getAccount(accountId: string) {
   if (!account) {
     throw new NotFoundError(`Account ${accountId} not found`);
   }
+  return account;
 }
 
 async function queryAccountBalance(accountId: string) {
