@@ -8,10 +8,8 @@ import {
   TransactionClient,
 } from "../types.js";
 
+import { NotFoundError, ValidationError } from "../utils/errors.js";
 export { db };
-
-class NotFoundError extends Error {}
-class ValidationError extends Error {}
 
 type PostingDirection = (typeof entryDirection)[keyof typeof entryDirection];
 
@@ -157,10 +155,10 @@ async function createTransactionPostings(
   return createdPostings;
 }
 
-function reversePostingDirection(direction: PostingDirection): PostingDirection {
+function reversePostingDirection(
+  direction: PostingDirection,
+): PostingDirection {
   return direction === entryDirection.Debit
     ? entryDirection.Credit
     : entryDirection.Debit;
 }
-
-await reverseTransaction("ebcb209d-f47d-460e-afc6-536fde505996");
