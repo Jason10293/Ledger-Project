@@ -1,30 +1,25 @@
 import { db } from "./prisma/db.js";
-import type { Transaction, Posting } from "./types.js";
-import { entryDirection, testTransaction } from "./types.js";
+import { buildServer } from "./server.js";
 
-console.log("Prisma ORM ready");
+const app = buildServer();
+const port = Number(process.env.PORT ?? 3000);
 
-function postTransaction(input: Transaction) {
-  let totalDebits: bigint = 0n;
-  let totalCredits: bigint = 0n;
-  input.postings.forEach((entry: Posting) => {
-    if (entry.direction === entryDirection.Debit) {
-      totalDebits += entry.amountCents;
-    } else {
-      totalCredits += entry.amountCents;
-    }
-  });
-  console.log(totalDebits + " " + totalCredits);
+try {
+  await app.listen({ port, host: "0.0.0.0" });
+} catch (error) {
+  app.log.error(error);
+  await db.close();
+  process.exit(1);
 }
 
-postTransaction(testTransaction);
-
 process.once("SIGINT", async () => {
+  await app.close();
   await db.close();
   process.exit(130);
 });
 
 process.once("SIGTERM", async () => {
+  await app.close();
   await db.close();
   process.exit(143);
 });

@@ -34,6 +34,19 @@ Start the application in development mode:
 npm run dev
 ```
 
+The Fastify HTTP server listens on `http://localhost:3000` by default (set
+`PORT` to override it). Add endpoint implementations in `src/routes/`:
+
+```text
+src/
+  index.ts                  # starts the server
+  server.ts                 # Fastify configuration and route mounting
+  routes/
+    accounts.ts             # account endpoints
+    transactions.ts         # transaction endpoints
+  service/                  # existing ledger business logic
+```
+
 For a production-style local run, build and start the compiled JavaScript:
 
 ```sh
