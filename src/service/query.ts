@@ -3,7 +3,7 @@ import { db } from "./transactions.js";
 import { NotFoundError, ValidationError } from "../utils/errors.js";
 
 async function getAccount(accountId: string) {
-  const account = db.orm.Account.where({ account_id: accountId }).first();
+  const account = await db.orm.Account.where({ account_id: accountId }).first();
   if (!account) {
     throw new NotFoundError(`Account ${accountId} not found`);
   }
@@ -27,8 +27,9 @@ async function queryAccountBalance(accountId: string) {
     totals.find((total) => total.direction === entryDirection.Credit)
       ?.totalCents ?? 0n;
 
+  // Assets and expenses grow with debits; liabilities, equity and revenue grow with credits.
   const debitNormal =
-    account?.type === accountType.Debit || account?.type === accountType.Credit;
+    account.type === accountType.Asset || account.type === accountType.Expense;
 
   return debitNormal ? debits - credits : credits - debits;
 }

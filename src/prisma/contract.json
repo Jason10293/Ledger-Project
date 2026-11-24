@@ -8,6 +8,10 @@
       "model": "Account",
       "namespace": "__unbound__"
     },
+    "Match": {
+      "model": "Match",
+      "namespace": "__unbound__"
+    },
     "Transaction": {
       "model": "Transaction",
       "namespace": "__unbound__"
@@ -25,12 +29,12 @@
             "codecId": "sqlite/text@1",
             "members": [
               {
-                "name": "DEBIT",
-                "value": "DEBIT"
+                "name": "ASSET",
+                "value": "ASSET"
               },
               {
-                "name": "CREDIT",
-                "value": "CREDIT"
+                "name": "LIABILITY",
+                "value": "LIABILITY"
               },
               {
                 "name": "EQUITY",
@@ -108,10 +112,24 @@
                   "kind": "scalar"
                 }
               },
+              "match_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
                   "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "participant_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/integer@1",
                   "kind": "scalar"
                 }
               },
@@ -130,6 +148,22 @@
               }
             },
             "relations": {
+              "match": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "match_id"
+                  ],
+                  "targetFields": [
+                    "match_id"
+                  ]
+                },
+                "to": {
+                  "model": "Match",
+                  "namespace": "__unbound__"
+                }
+              },
               "postings": {
                 "cardinality": "1:N",
                 "on": {
@@ -160,8 +194,14 @@
                 "currency": {
                   "column": "currency"
                 },
+                "match_id": {
+                  "column": "match_id"
+                },
                 "name": {
                   "column": "name"
+                },
+                "participant_id": {
+                  "column": "participant_id"
                 },
                 "type": {
                   "column": "type"
@@ -169,6 +209,88 @@
               },
               "namespaceId": "__unbound__",
               "table": "Account"
+            }
+          },
+          "Match": {
+            "fields": {
+              "game_version": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "imported_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/datetime@1",
+                  "kind": "scalar"
+                }
+              },
+              "match_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "timeline_json": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "accounts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "match_id"
+                  ],
+                  "targetFields": [
+                    "match_id"
+                  ]
+                },
+                "to": {
+                  "model": "Account",
+                  "namespace": "__unbound__"
+                }
+              },
+              "transactions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "match_id"
+                  ],
+                  "targetFields": [
+                    "match_id"
+                  ]
+                },
+                "to": {
+                  "model": "Transaction",
+                  "namespace": "__unbound__"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "game_version": {
+                  "column": "game_version"
+                },
+                "imported_at": {
+                  "column": "imported_at"
+                },
+                "match_id": {
+                  "column": "match_id"
+                },
+                "timeline_json": {
+                  "column": "timeline_json"
+                }
+              },
+              "namespaceId": "__unbound__",
+              "table": "Match"
             }
           },
           "Postings": {
@@ -287,6 +409,27 @@
                   "kind": "scalar"
                 }
               },
+              "event_type": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "game_timestamp_ms": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/integer@1",
+                  "kind": "scalar"
+                }
+              },
+              "match_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -309,6 +452,22 @@
               }
             },
             "relations": {
+              "match": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "match_id"
+                  ],
+                  "targetFields": [
+                    "match_id"
+                  ]
+                },
+                "to": {
+                  "model": "Match",
+                  "namespace": "__unbound__"
+                }
+              },
               "postings": {
                 "cardinality": "1:N",
                 "on": {
@@ -332,6 +491,15 @@
                 },
                 "description": {
                   "column": "description"
+                },
+                "event_type": {
+                  "column": "event_type"
+                },
+                "game_timestamp_ms": {
+                  "column": "game_timestamp_ms"
+                },
+                "match_id": {
+                  "column": "match_id"
                 },
                 "status": {
                   "column": "status"
@@ -379,10 +547,20 @@
                   "dataType": "sqlite/text",
                   "nullable": false
                 },
+                "match_id": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": true
+                },
                 "name": {
                   "codecId": "sqlite/text@1",
                   "dataType": "sqlite/text",
                   "nullable": false
+                },
+                "participant_id": {
+                  "codecId": "sqlite/integer@1",
+                  "dataType": "sqlite/integer",
+                  "nullable": true
                 },
                 "type": {
                   "codecId": "sqlite/text@1",
@@ -396,11 +574,76 @@
                   }
                 }
               },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Account_match_id_idx_105a9a80"
+                  },
+                  "source": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "Account"
+                  },
+                  "target": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "Match"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "match_id"
+                  ],
+                  "name": "Account_match_id_idx_105a9a80",
+                  "prefix": "Account_match_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "account_id"
+                ]
+              },
+              "uniques": []
+            },
+            "Match": {
+              "columns": {
+                "game_version": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": false
+                },
+                "imported_at": {
+                  "codecId": "sqlite/datetime@1",
+                  "dataType": "sqlite/datetime",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "match_id": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": false
+                },
+                "timeline_json": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": false
+                }
+              },
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
                 "columns": [
-                  "account_id"
+                  "match_id"
                 ]
               },
               "uniques": []
@@ -417,6 +660,21 @@
                   "nullable": false
                 },
                 "description": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": true
+                },
+                "event_type": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": true
+                },
+                "game_timestamp_ms": {
+                  "codecId": "sqlite/integer@1",
+                  "dataType": "sqlite/integer",
+                  "nullable": true
+                },
+                "match_id": {
                   "codecId": "sqlite/text@1",
                   "dataType": "sqlite/text",
                   "nullable": true
@@ -438,8 +696,46 @@
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Transaction_match_id_idx_105a9a80"
+                  },
+                  "source": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "Transaction"
+                  },
+                  "target": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "__unbound__",
+                    "tableName": "Match"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "match_id",
+                    "game_timestamp_ms"
+                  ],
+                  "name": "Transaction_match_id_game_timestamp_ms_idx_f934d336",
+                  "prefix": "Transaction_match_id_game_timestamp_ms_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "match_id"
+                  ],
+                  "name": "Transaction_match_id_idx_105a9a80",
+                  "prefix": "Transaction_match_id_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "transaction_id"
@@ -553,8 +849,8 @@
             "AccountType": {
               "kind": "valueSet",
               "values": [
-                "DEBIT",
-                "CREDIT",
+                "ASSET",
+                "LIABILITY",
                 "EQUITY",
                 "REVENUE",
                 "EXPENSE"
@@ -580,7 +876,7 @@
         "id": "__unbound__"
       }
     },
-    "storageHash": "152125d57d1f40791512f3bee2731ba5d1036e0528fcb61ba0daabd2d487f1a3"
+    "storageHash": "6d3eb7d402c74a6803726b393471a939f8e4e0757d76a1e263d8b7e5b64e2a7e"
   },
   "execution": {
     "executionHash": "640007a6f4e8777192be7431a006356de999801e528473151e71b388ebef34b9",

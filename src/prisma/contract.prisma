@@ -1,20 +1,37 @@
 // use prisma-8
 model Account {
-  account_id   String      @id @onCreate(uuid())
-  account_code String
-  name         String
-  type         AccountType
-  currency     String
-  created_at   DateTime    @default(now())
-  postings     Postings[]
+  account_id     String      @id @onCreate(uuid())
+  account_code   String
+  name           String
+  type           AccountType
+  currency       String
+  created_at     DateTime    @default(now())
+
+  // Set only for accounts that belong to a League of Legends match ledger.
+  match_id       String?
+  participant_id Int?
+
+  match          Match?      @relation(fields: [match_id], references: [match_id])
+  postings       Postings[]
+
+  @@index([match_id])
 }
 
 model Transaction {
-  transaction_id String            @id @onCreate(uuid())
-  description    String?
-  status         TransactionStatus
-  created_at     DateTime          @default(now()) @map("created_at")
-  postings       Postings[]
+  transaction_id    String            @id @onCreate(uuid())
+  description       String?
+  status            TransactionStatus
+  created_at        DateTime          @default(now()) @map("created_at")
+
+  // Set only for transactions imported from a match timeline.
+  match_id          String?
+  game_timestamp_ms Int?
+  event_type        String?
+
+  match             Match?            @relation(fields: [match_id], references: [match_id])
+  postings          Postings[]
+
+  @@index([match_id, game_timestamp_ms])
 }
 
 model Postings {
@@ -33,14 +50,25 @@ model Postings {
   @@map("postings")
 }
 
+// A League of Legends match whose timeline was imported into the ledger.
+model Match {
+  match_id      String        @id
+  game_version  String
+  timeline_json String
+  imported_at   DateTime      @default(now())
+
+  accounts      Account[]
+  transactions  Transaction[]
+}
+
 enum PostingDirection {
   DEBIT
   CREDIT
 }
 
 enum AccountType {
-  DEBIT
-  CREDIT
+  ASSET
+  LIABILITY
   EQUITY
   REVENUE
   EXPENSE

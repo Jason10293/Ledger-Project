@@ -44,8 +44,8 @@ export const transactionStatus = {
 } as const;
 
 export const accountType = {
-  Debit: "DEBIT",
-  Credit: "CREDIT",
+  Asset: "ASSET",
+  Liability: "LIABILITY",
   Equity: "EQUITY",
   Revenue: "REVENUE",
   Expense: "EXPENSE",

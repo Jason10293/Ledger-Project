@@ -35,6 +35,8 @@ describe("Prisma SQLite database", () => {
         "name" TEXT NOT NULL,
         "type" TEXT NOT NULL,
         "currency" TEXT NOT NULL,
+        "match_id" TEXT,
+        "participant_id" INTEGER,
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       )
     `);
@@ -45,7 +47,7 @@ describe("Prisma SQLite database", () => {
     const created = await db.orm.Account.create({
       account_code: "1000",
       name: "Cash",
-      type: "DEBIT",
+      type: "ASSET",
       currency: "CAD",
     });
     const record = await db.orm.Account.where({

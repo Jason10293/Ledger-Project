@@ -19,7 +19,7 @@ import type {
 } from '@prisma/orm-sqlite/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'152125d57d1f40791512f3bee2731ba5d1036e0528fcb61ba0daabd2d487f1a3'>;
+  StorageHashBase<'6d3eb7d402c74a6803726b393471a939f8e4e0757d76a1e263d8b7e5b64e2a7e'>;
 export type ExecutionHash =
   ExecutionHashBase<'640007a6f4e8777192be7431a006356de999801e528473151e71b388ebef34b9'>;
 export type ProfileHash =
@@ -139,8 +139,8 @@ type FieldTypeOverrides = {
     readonly models: {
       readonly Account: {
         readonly type: {
-          readonly output: 'DEBIT' | 'CREDIT' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
-          readonly input: 'DEBIT' | 'CREDIT' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+          readonly output: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+          readonly input: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
         };
       };
       readonly Postings: {
@@ -176,8 +176,8 @@ type ColumnTypeOverrides = {
   readonly __unbound__: {
     readonly Account: {
       readonly type: {
-        readonly output: 'DEBIT' | 'CREDIT' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
-        readonly input: 'DEBIT' | 'CREDIT' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+        readonly output: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+        readonly input: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
       };
     };
     readonly postings: {
@@ -215,10 +215,22 @@ export namespace Models {
     account_id: FieldOutputTypes['__unbound__']['Account']['account_id'];
     created_at: FieldOutputTypes['__unbound__']['Account']['created_at'];
     currency: FieldOutputTypes['__unbound__']['Account']['currency'];
+    match_id: FieldOutputTypes['__unbound__']['Account']['match_id'];
     name: FieldOutputTypes['__unbound__']['Account']['name'];
+    participant_id: FieldOutputTypes['__unbound__']['Account']['participant_id'];
     type: FieldOutputTypes['__unbound__']['Account']['type'];
+    match: Match | null;
     postings: Postings[];
-    readonly [RelationKeys]?: 'postings';
+    readonly [RelationKeys]?: 'match' | 'postings';
+  };
+  export type Match = {
+    game_version: FieldOutputTypes['__unbound__']['Match']['game_version'];
+    imported_at: FieldOutputTypes['__unbound__']['Match']['imported_at'];
+    match_id: FieldOutputTypes['__unbound__']['Match']['match_id'];
+    timeline_json: FieldOutputTypes['__unbound__']['Match']['timeline_json'];
+    accounts: Account[];
+    transactions: Transaction[];
+    readonly [RelationKeys]?: 'accounts' | 'transactions';
   };
   export type Postings = {
     accountId: FieldOutputTypes['__unbound__']['Postings']['accountId'];
@@ -233,15 +245,20 @@ export namespace Models {
   export type Transaction = {
     created_at: FieldOutputTypes['__unbound__']['Transaction']['created_at'];
     description: FieldOutputTypes['__unbound__']['Transaction']['description'];
+    event_type: FieldOutputTypes['__unbound__']['Transaction']['event_type'];
+    game_timestamp_ms: FieldOutputTypes['__unbound__']['Transaction']['game_timestamp_ms'];
+    match_id: FieldOutputTypes['__unbound__']['Transaction']['match_id'];
     status: FieldOutputTypes['__unbound__']['Transaction']['status'];
     transaction_id: FieldOutputTypes['__unbound__']['Transaction']['transaction_id'];
+    match: Match | null;
     postings: Postings[];
-    readonly [RelationKeys]?: 'postings';
+    readonly [RelationKeys]?: 'match' | 'postings';
   };
 }
 
 export declare const models: {
   Account: Models.Account;
+  Match: Models.Match;
   Postings: Models.Postings;
   Transaction: Models.Transaction;
 };
@@ -291,10 +308,22 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly match_id: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly name: {
                   readonly dataType: 'sqlite/text';
                   readonly codecId: 'sqlite/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly participant_id: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly type: {
@@ -305,6 +334,59 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['account_id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Account_match_id_idx_105a9a80';
+                  readonly prefix: 'Account_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Account';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Match';
+                    readonly columns: readonly ['match_id'];
+                  };
+                },
+              ];
+            };
+            readonly Match: {
+              columns: {
+                readonly game_version: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly imported_at: {
+                  readonly dataType: 'sqlite/datetime';
+                  readonly codecId: 'sqlite/datetime@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly timeline_json: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['match_id'] };
               uniques: readonly [];
               indexes: readonly [];
               foreignKeys: readonly [];
@@ -400,6 +482,24 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly event_type: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly game_timestamp_ms: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly status: {
                   readonly dataType: 'sqlite/text';
                   readonly codecId: 'sqlite/text@1';
@@ -415,14 +515,40 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['transaction_id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Transaction_match_id_game_timestamp_ms_idx_f934d336';
+                  readonly prefix: 'Transaction_match_id_game_timestamp_ms_idx';
+                  readonly columns: readonly ['match_id', 'game_timestamp_ms'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Transaction_match_id_idx_105a9a80';
+                  readonly prefix: 'Transaction_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Transaction';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Match';
+                    readonly columns: readonly ['match_id'];
+                  };
+                },
+              ];
             };
           };
           readonly valueSet: {
             readonly AccountType: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['DEBIT', 'CREDIT', 'EQUITY', 'REVENUE', 'EXPENSE'];
+              readonly values: readonly ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'];
             };
             readonly PostingDirection: {
               readonly kind: 'valueSet';
@@ -447,6 +573,7 @@ type ContractBase = Omit<
       readonly namespace: '__unbound__' & NamespaceId;
       readonly model: 'Account';
     };
+    readonly Match: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'Match' };
     readonly Transaction: {
       readonly namespace: '__unbound__' & NamespaceId;
       readonly model: 'Transaction';
@@ -478,9 +605,17 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
+              readonly match_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
               readonly name: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly participant_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
               };
               readonly type: {
                 readonly nullable: false;
@@ -488,6 +623,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly match: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['match_id'];
+                  readonly targetFields: readonly ['match_id'];
+                };
+              };
               readonly postings: {
                 readonly to: {
                   readonly namespace: '__unbound__' & NamespaceId;
@@ -508,8 +655,64 @@ type ContractBase = Omit<
                 readonly account_id: { readonly column: 'account_id' };
                 readonly created_at: { readonly column: 'created_at' };
                 readonly currency: { readonly column: 'currency' };
+                readonly match_id: { readonly column: 'match_id' };
                 readonly name: { readonly column: 'name' };
+                readonly participant_id: { readonly column: 'participant_id' };
                 readonly type: { readonly column: 'type' };
+              };
+            };
+          };
+          readonly Match: {
+            readonly fields: {
+              readonly game_version: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly imported_at: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/datetime@1' };
+              };
+              readonly match_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly timeline_json: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly accounts: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Account';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['match_id'];
+                  readonly targetFields: readonly ['match_id'];
+                };
+              };
+              readonly transactions: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Transaction';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['match_id'];
+                  readonly targetFields: readonly ['match_id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Match';
+              readonly namespaceId: '__unbound__';
+              readonly fields: {
+                readonly game_version: { readonly column: 'game_version' };
+                readonly imported_at: { readonly column: 'imported_at' };
+                readonly match_id: { readonly column: 'match_id' };
+                readonly timeline_json: { readonly column: 'timeline_json' };
               };
             };
           };
@@ -584,6 +787,18 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
+              readonly event_type: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly game_timestamp_ms: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+              readonly match_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
@@ -594,6 +809,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly match: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['match_id'];
+                  readonly targetFields: readonly ['match_id'];
+                };
+              };
               readonly postings: {
                 readonly to: {
                   readonly namespace: '__unbound__' & NamespaceId;
@@ -612,6 +839,9 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly created_at: { readonly column: 'created_at' };
                 readonly description: { readonly column: 'description' };
+                readonly event_type: { readonly column: 'event_type' };
+                readonly game_timestamp_ms: { readonly column: 'game_timestamp_ms' };
+                readonly match_id: { readonly column: 'match_id' };
                 readonly status: { readonly column: 'status' };
                 readonly transaction_id: { readonly column: 'transaction_id' };
               };
@@ -622,8 +852,8 @@ type ContractBase = Omit<
           readonly AccountType: {
             readonly codecId: 'sqlite/text@1';
             readonly members: readonly [
-              { readonly name: 'DEBIT'; readonly value: 'DEBIT' },
-              { readonly name: 'CREDIT'; readonly value: 'CREDIT' },
+              { readonly name: 'ASSET'; readonly value: 'ASSET' },
+              { readonly name: 'LIABILITY'; readonly value: 'LIABILITY' },
               { readonly name: 'EQUITY'; readonly value: 'EQUITY' },
               { readonly name: 'REVENUE'; readonly value: 'REVENUE' },
               { readonly name: 'EXPENSE'; readonly value: 'EXPENSE' },
@@ -647,8 +877,8 @@ type ContractBase = Omit<
         };
         readonly enumMemberTypes?: {
           readonly AccountType: readonly [
-            { readonly name: 'DEBIT'; readonly value: 'DEBIT' },
-            { readonly name: 'CREDIT'; readonly value: 'CREDIT' },
+            { readonly name: 'ASSET'; readonly value: 'ASSET' },
+            { readonly name: 'LIABILITY'; readonly value: 'LIABILITY' },
             { readonly name: 'EQUITY'; readonly value: 'EQUITY' },
             { readonly name: 'REVENUE'; readonly value: 'REVENUE' },
             { readonly name: 'EXPENSE'; readonly value: 'EXPENSE' },
