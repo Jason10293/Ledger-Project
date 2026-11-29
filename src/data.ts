@@ -1,4 +1,4 @@
-import type { RiotAccountDto } from "./types.js";
+import type { RiotAccountDto, TimelineDto } from "./types.js";
 import { NotFoundError } from "./utils/errors.js";
 import "dotenv/config";
 
@@ -55,3 +55,29 @@ export async function getAccountPPUID(
   const account = (await res.json()) as RiotAccountDto;
   return account.puuid;
 }
+
+async function getMatchTimeline(matchId: string): Promise<TimelineDto> {
+  const apiKey = process.env.RIOT_API_KEY;
+  if (!apiKey) throw new Error("api key not found");
+
+  const res = await fetch(
+    `https://asia.api.riotgames.com/lol/match/v5/matches/${matchId}/timeline`,
+    { headers: { "X-Riot-Token": apiKey } },
+  );
+
+  if (res.status === 404) {
+    throw new NotFoundError(`Match with id ${matchId} not found`);
+  }
+
+  if (res.status != 200) {
+    throw new Error(
+      `Error finding match with matchId: ${matchId}: status ${res.status} ${await res.text()}`,
+    );
+  }
+
+  return (await res.json()) as TimelineDto;
+}
+
+const test = await getMatchTimeline("KR_8421752997");
+
+console.log(test);

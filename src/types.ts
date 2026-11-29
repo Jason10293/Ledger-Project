@@ -102,3 +102,145 @@ export type RiotAccountDto = {
   gameName?: string;
   tagLine?: string;
 };
+
+// GET /lol/match/v5/matches/{matchId}/timeline
+export type TimelineDto = {
+  metadata: RiotTimelineMetadataDto;
+  info: RiotTimelineInfoDto;
+};
+
+export type RiotTimelineMetadataDto = {
+  dataVersion: string;
+  matchId: string;
+  participants: string[];
+};
+
+export type RiotTimelineInfoDto = {
+  endOfGameResult?: string;
+  frameInterval: number;
+  gameId: number;
+  participants: { participantId: number; puuid: string }[];
+  frames: RiotTimelineFrameDto[];
+};
+
+export type RiotTimelineFrameDto = {
+  timestamp: number;
+  participantFrames: Record<string, RiotParticipantFrameDto>;
+  events: RiotTimelineEventDto[];
+};
+
+export type RiotPositionDto = {
+  x: number;
+  y: number;
+};
+
+export type RiotParticipantFrameDto = {
+  championStats: RiotChampionStatsDto;
+  currentGold: number;
+  damageStats: RiotDamageStatsDto;
+  goldPerSecond: number;
+  jungleMinionsKilled: number;
+  level: number;
+  minionsKilled: number;
+  participantId: number;
+  position: RiotPositionDto;
+  timeEnemySpentControlled: number;
+  totalGold: number;
+  xp: number;
+};
+
+export type RiotChampionStatsDto = {
+  abilityHaste: number;
+  abilityPower: number;
+  armor: number;
+  armorPen: number;
+  armorPenPercent: number;
+  attackDamage: number;
+  attackSpeed: number;
+  bonusArmorPenPercent: number;
+  bonusMagicPenPercent: number;
+  ccReduction: number;
+  cooldownReduction: number;
+  health: number;
+  healthMax: number;
+  healthRegen: number;
+  lifesteal: number;
+  magicPen: number;
+  magicPenPercent: number;
+  magicResist: number;
+  movementSpeed: number;
+  omnivamp: number;
+  physicalVamp: number;
+  power: number;
+  powerMax: number;
+  powerRegen: number;
+  spellVamp: number;
+};
+
+export type RiotDamageStatsDto = {
+  magicDamageDone: number;
+  magicDamageDoneToChampions: number;
+  magicDamageTaken: number;
+  physicalDamageDone: number;
+  physicalDamageDoneToChampions: number;
+  physicalDamageTaken: number;
+  totalDamageDone: number;
+  totalDamageDoneToChampions: number;
+  totalDamageTaken: number;
+  trueDamageDone: number;
+  trueDamageDoneToChampions: number;
+  trueDamageTaken: number;
+};
+
+/** Which optional fields are present depends on `type`. */
+export type RiotTimelineEventDto = {
+  type: string;
+  timestamp: number;
+  actualStartTime?: number;
+  afterId?: number;
+  assistingParticipantIds?: number[];
+  beforeId?: number;
+  bounty?: number;
+  buildingType?: string;
+  creatorId?: number;
+  gameId?: number;
+  goldGain?: number;
+  itemId?: number;
+  killStreakLength?: number;
+  killType?: string;
+  killerId?: number;
+  killerTeamId?: number;
+  laneType?: string;
+  level?: number;
+  levelUpType?: string;
+  monsterSubType?: string;
+  monsterType?: string;
+  multiKillLength?: number;
+  name?: string;
+  participantId?: number;
+  position?: RiotPositionDto;
+  realTimestamp?: number;
+  shutdownBounty?: number;
+  skillSlot?: number;
+  teamId?: number;
+  towerType?: string;
+  victimDamageDealt?: RiotVictimDamageDto[];
+  victimDamageReceived?: RiotVictimDamageDto[];
+  victimId?: number;
+  victimTeamfightDamageDealt?: RiotVictimDamageDto[];
+  victimTeamfightDamageReceived?: RiotVictimDamageDto[];
+  wardType?: string;
+  winningTeam?: number;
+};
+
+export type RiotVictimDamageDto = {
+  basic: boolean;
+  magicDamage: number;
+  name: string;
+  participantId: number;
+  physicalDamage: number;
+  spellName: string;
+  spellSlot: number;
+  trueDamage: number;
+  type: string;
+};
