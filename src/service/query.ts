@@ -2,7 +2,7 @@ import { accountType, entryDirection } from "../types.js";
 import { db } from "./transactions.js";
 import { NotFoundError, ValidationError } from "../utils/errors.js";
 
-async function getAccount(accountId: string) {
+export async function getAccount(accountId: string) {
   const account = await db.orm.Account.where({ account_id: accountId }).first();
   if (!account) {
     throw new NotFoundError(`Account ${accountId} not found`);
@@ -10,7 +10,7 @@ async function getAccount(accountId: string) {
   return account;
 }
 
-async function queryAccountBalance(accountId: string) {
+export async function queryAccountBalance(accountId: string) {
   const account = await getAccount(accountId);
   const plan = db.sql.postings
     .select("direction")

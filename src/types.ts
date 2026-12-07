@@ -1,12 +1,13 @@
-import { db } from "../src/prisma/db.js";
-import { PostingDirection } from "./generated/prisma/browser.js";
+import type { db } from "./prisma/db.js";
+
+export type PostingDirection = (typeof entryDirection)[keyof typeof entryDirection];
 
 export type Posting = {
   postingId: string;
   transactionId: string;
   accountId: string;
   amountCents: bigint;
-  direction: (typeof entryDirection)[keyof typeof entryDirection];
+  direction: PostingDirection;
 };
 
 export type Account = {

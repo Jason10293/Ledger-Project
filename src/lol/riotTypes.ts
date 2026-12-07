@@ -1,4 +1,14 @@
-// Minimal shapes for the parts of Riot's match-v5 timeline the ledger reads.
+// Minimal shapes for the parts of Riot's match-v5 responses the ledger reads.
+
+// GET /lol/match/v5/matches/{matchId}
+export type RiotMatch = {
+  metadata: { matchId: string };
+  info: {
+    /** Full client version, e.g. "16.23.634.1234". */
+    gameVersion: string;
+  };
+};
+
 // GET /lol/match/v5/matches/{matchId}/timeline
 
 export type RiotTimeline = {
