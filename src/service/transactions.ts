@@ -5,13 +5,12 @@ import {
   transactionStatus,
   CreatePostingInput,
   CreateTransactionInput,
+  PostingDirection,
   TransactionClient,
 } from "../types.js";
 
 import { NotFoundError, ValidationError } from "../utils/errors.js";
 export { db };
-
-type PostingDirection = (typeof entryDirection)[keyof typeof entryDirection];
 
 async function postTransaction(transactionInput: CreateTransactionInput) {
   validateBalancedPostings(transactionInput);
